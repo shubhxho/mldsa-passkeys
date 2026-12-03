@@ -1,0 +1,66 @@
+{
+  "name": "mldsa-passkeys",
+  "version": "0.1.0",
+  "description": "WebAuthn passkeys with ML-DSA (FIPS 204) credentials: server verification and a software authenticator",
+  "license": "MIT",
+  "author": "shubhxho",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhxho/mldsa-passkeys.git"
+  },
+  "keywords": [
+    "webauthn",
+    "passkeys",
+    "ml-dsa",
+    "fips-204",
+    "post-quantum",
+    "cose"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "demo": "node demo/build.mjs && tsx demo/server.ts",
+    "vectors:chrome": "node demo/build.mjs && tsx scripts/capture-chrome-vectors.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "^0.7.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "hono": "^4.13.23",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

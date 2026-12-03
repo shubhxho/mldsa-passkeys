@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+demo/public/client.js
+test/vectors
+package-lock.json
