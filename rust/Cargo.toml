@@ -1,0 +1,21 @@
+[package]
+name = "mldsa-passkeys"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "WebAuthn passkeys with ML-DSA (FIPS 204): from-scratch ML-DSA, strict CBOR/COSE parsing, RP verification and a software authenticator"
+repository = "https://github.com/shubhxho/mldsa-passkeys"
+keywords = ["webauthn", "passkeys", "ml-dsa", "post-quantum", "fips-204"]
+categories = ["cryptography", "authentication", "no-std"]
+
+[features]
+default = ["std"]
+std = []
+
+[dev-dependencies]
+serde_json = "1"
+
+[[example]]
+name = "bench"
+required-features = ["std"]
