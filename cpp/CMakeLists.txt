@@ -23,8 +23,17 @@ target_include_directories(mldsa_passkeys PUBLIC include)
 target_compile_options(mldsa_passkeys PRIVATE ${WARNINGS} -fno-exceptions)
 target_link_libraries(mldsa_passkeys PUBLIC OpenSSL::Crypto)
 
+add_executable(bench tools/bench.cpp)
+target_compile_options(bench PRIVATE ${WARNINGS})
+target_link_libraries(bench PRIVATE mldsa_passkeys)
+
+add_executable(gen_fixture tools/gen_fixture.cpp)
+target_compile_options(gen_fixture PRIVATE ${WARNINGS})
+target_link_libraries(gen_fixture PRIVATE mldsa_passkeys)
+target_compile_definitions(gen_fixture PRIVATE VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test/vectors")
+
 enable_testing()
-foreach(t primitives mldsa webauthn)
+foreach(t primitives mldsa webauthn interop)
   add_executable(test_${t} tests/test_${t}.cpp)
   target_compile_options(test_${t} PRIVATE ${WARNINGS})
   target_link_libraries(test_${t} PRIVATE mldsa_passkeys)
