@@ -1,12 +1,24 @@
 # mldsa-passkeys
 
-WebAuthn passkeys with ML-DSA (FIPS 204) credentials, in TypeScript.
+WebAuthn passkeys with ML-DSA (FIPS 204) credentials, in TypeScript, Rust and C++.
 
 - **Server side:** ceremony options, plus verification of registration and authentication responses for ML-DSA-44, ML-DSA-65 and ML-DSA-87 (and ES256, so you can keep a classical fallback).
 - **Software authenticator:** creates ML-DSA credentials and assertions in the real WebAuthn byte formats. Use it for tests, or anywhere you don't have an authenticator that does ML-DSA.
 - **Demo:** a small Hono server and a page that registers and signs in end to end.
 
-The ML-DSA math comes from [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum). This repo handles the WebAuthn and COSE parts around it: CBOR, COSE keys, authenticator data, client data, and the checks a relying party has to make.
+## Implementations
+
+All three have the same scope: strict CBOR, COSE keys, authenticator data, client data, the relying party checks, and a software authenticator. They also share error codes and test vectors.
+
+|            | Where              | ML-DSA                                                                   | Other crypto                                      |
+| ---------- | ------------------ | ------------------------------------------------------------------------ | ------------------------------------------------- |
+| TypeScript | repo root (`src/`) | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) | `@noble/curves`, `@noble/hashes`                  |
+| Rust       | [`rust/`](rust/)   | written from scratch, own Keccak/SHAKE                                   | `sha2` (SHA-256), `p256` (ES256), `getrandom`     |
+| C++20      | [`cpp/`](cpp/)     | written from scratch, own Keccak/SHAKE                                   | own SHA-256; OpenSSL 3 for ES256 and random bytes |
+
+The Rust crate is `no_std` + `alloc`. The C++ library is built without exceptions and returns error codes. See [rust/README.md](rust/README.md) and [cpp/README.md](cpp/README.md) for build steps and API notes. The rest of this page uses the TypeScript API for its examples.
+
+Both from-scratch ML-DSA implementations reproduce the RFC 9964 example keys from the zero seed, and their deterministic signatures match noble byte for byte. Neither has been audited or checked with a constant-time verification tool.
 
 ## Status
 
@@ -18,12 +30,15 @@ The COSE identifiers are final: [RFC 9964](https://www.rfc-editor.org/rfc/rfc996
 
 ## Quick start
 
-It isn't published to npm yet, so clone the repo:
+None of it is published to npm or crates.io yet, so clone the repo:
 
 ```sh
 npm install
 npm test
 npm run demo        # http://localhost:3000
+
+(cd rust && cargo test)
+(cd cpp && cmake -S . -B build && cmake --build build && ctest --test-dir build)
 ```
 
 The demo uses the software authenticator by default and keeps its keys in `localStorage`. Tick "Use the browser's WebAuthn instead" to go through `navigator.credentials` instead. In Chrome you can add a virtual authenticator under DevTools → More tools → WebAuthn.
@@ -118,7 +133,7 @@ An ML-DSA credential public key is a COSE_Key map `{1: 7, 3: alg, -1: pub}`, whi
 ## Tests
 
 ```sh
-npm test
+npm test    # TypeScript
 ```
 
 - **RFC 9964 Appendix A examples:** keys derived from the all-zero seed match the published public keys, the published signatures verify (and fail once altered), and the published COSE `kid` values match the RFC 9679 thumbprints this library computes. `scripts/extract-rfc9964-vectors.py` regenerates the fixture from the RFC text.
@@ -126,6 +141,28 @@ npm test
 - **Ceremonies:** register and sign-in for all three parameter sets, plus rejection of a tampered signature, authenticator data, challenge, origin, RP ID, ceremony type, `crossOrigin`, algorithm, attestation statement or COSE key, a `signCount` that goes backwards, a wrong `userHandle`, and a missing UP or UV flag.
 - **CBOR:** rows from RFC 8949 Appendix A, deterministic map ordering, and malformed input.
 - **Demo:** the HTTP flow end to end.
+- **Cross-language interop:** each implementation writes `test/vectors/interop/<lang>.json`, holding a registration and a sign-in for ML-DSA-44/65/87 and ES256 plus deterministic ML-DSA signatures. Every implementation verifies the other two files (and rejects them once a signature bit is flipped). So TypeScript, Rust and C++ responses are checked in all six directions. Regenerate with `npm run vectors:interop`, `cargo run --example gen_fixture` and `./build/gen_fixture`.
+
+Rust (`cargo test` in `rust/`) and C++ (`ctest` in `cpp/build`) run the same RFC 9964, Chrome and interop fixtures from `test/vectors/`.
+
+## Benchmarks
+
+Microseconds per operation, measured on one machine: an 8 vCPU "Intel(R) Xeon(R) Processor" cloud VM on Debian 13, single-threaded, with a 64-byte message. Rust 1.100 `--release`, g++ 14.2 `-O3`, Node 24.22. Rust and C++ ran 2000 iterations each. noble (TypeScript) ran 300 iterations after 20 warm-up runs. These are one run each on a shared VM, so expect ±10-20% between runs.
+
+|                               | keygen | sign | verify |
+| ----------------------------- | -----: | ---: | -----: |
+| ML-DSA-44, Rust               |     86 |  214 |     80 |
+| ML-DSA-44, C++                |    131 |  254 |    115 |
+| ML-DSA-44, TypeScript (noble) |    794 | 3612 |    795 |
+| ML-DSA-65, Rust               |    208 |  339 |    123 |
+| ML-DSA-65, C++                |    220 |  386 |    193 |
+| ML-DSA-65, TypeScript (noble) |   1295 | 5878 |   1240 |
+| ML-DSA-87, Rust               |    219 |  403 |    202 |
+| ML-DSA-87, C++                |    340 |  415 |    319 |
+| ML-DSA-87, TypeScript (noble) |   2164 | 7246 |   2084 |
+| ES256, C++ (OpenSSL)          |     14 |   33 |     84 |
+
+Neither from-scratch version uses SIMD. Sign times are averages over the random number of rejection-loop attempts.
 
 ## Layout
 
@@ -140,6 +177,9 @@ src/
   authenticator.ts  SoftwareAuthenticator
 demo/               Hono relying party + static page
 test/               vitest suites and fixtures
+test/vectors/       RFC 9964, Chrome and cross-language fixtures (shared by all three)
+rust/               Rust crate (no_std ML-DSA, WebAuthn)
+cpp/                C++20 library, CMake, CTest
 ```
 
 ## References

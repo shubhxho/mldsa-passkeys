@@ -26,3 +26,36 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node demo/build.mjs
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: thumbv7em-none-eabihf
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --no-default-features --target thumbv7em-none-eabihf
+
+  cpp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: release
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - name: asan-ubsan
+            flags: -DCMAKE_BUILD_TYPE=Debug -DMLDSA_PK_SANITIZE=ON
+    name: cpp (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+      - run: cmake -S cpp -B cpp/build -G Ninja ${{ matrix.flags }}
+      - run: cmake --build cpp/build
+      - run: ctest --test-dir cpp/build --output-on-failure

@@ -1,4 +1,4 @@
-//! Responses produced elsewhere (TypeScript, Chrome) must verify here, and fail with a
+//! Responses produced elsewhere (TypeScript, C++, Chrome) must verify here, and fail with a
 //! flipped signature bit.
 
 mod common;
@@ -87,5 +87,10 @@ fn other_implementations() {
         );
         generators.push(name);
     }
-    assert!(generators.iter().any(|g| g == "typescript.json"));
+    for expected in ["typescript.json", "cpp.json"] {
+        assert!(
+            generators.iter().any(|g| g == expected),
+            "missing {expected}"
+        );
+    }
 }
