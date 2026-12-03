@@ -41,7 +41,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "demo": "node demo/build.mjs && tsx demo/server.ts",
-    "vectors:chrome": "node demo/build.mjs && tsx scripts/capture-chrome-vectors.ts"
+    "vectors:chrome": "node demo/build.mjs && tsx scripts/capture-chrome-vectors.ts",
+    "vectors:interop": "tsx scripts/gen-interop-fixture.ts"
   },
   "dependencies": {
     "@noble/curves": "^2.4.0",

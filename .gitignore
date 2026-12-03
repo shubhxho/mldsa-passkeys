@@ -4,3 +4,5 @@ coverage/
 demo/public/client.js
 *.log
 .DS_Store
+rust/target/
+cpp/build*/
