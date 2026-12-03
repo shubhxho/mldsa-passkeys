@@ -18,13 +18,13 @@ if(MLDSA_PK_SANITIZE)
 endif()
 
 add_library(mldsa_passkeys
-  src/common.cpp src/hash.cpp src/mldsa.cpp src/cbor.cpp src/json.cpp)
+  src/common.cpp src/hash.cpp src/mldsa.cpp src/cbor.cpp src/json.cpp src/cose.cpp src/webauthn.cpp)
 target_include_directories(mldsa_passkeys PUBLIC include)
 target_compile_options(mldsa_passkeys PRIVATE ${WARNINGS} -fno-exceptions)
 target_link_libraries(mldsa_passkeys PUBLIC OpenSSL::Crypto)
 
 enable_testing()
-foreach(t primitives)
+foreach(t primitives mldsa webauthn)
   add_executable(test_${t} tests/test_${t}.cpp)
   target_compile_options(test_${t} PRIVATE ${WARNINGS})
   target_link_libraries(test_${t} PRIVATE mldsa_passkeys)
